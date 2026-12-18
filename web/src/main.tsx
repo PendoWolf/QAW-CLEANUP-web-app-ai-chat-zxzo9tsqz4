@@ -3,7 +3,17 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import { AuthProvider } from "./auth/AuthContext";
+import { buildId } from "./pendo-build.js";
 import "./styles.css";
+
+// Start Novus by Pendo once, as an anonymous visitor. AuthProvider identifies the
+// signed-in user. buildId ties the recorded events to this build of the app.
+pendo.initialize({
+  buildId,
+  visitor: {
+    id: "",
+  },
+});
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

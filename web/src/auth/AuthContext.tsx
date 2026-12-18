@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { authApi, type Account, type User } from "../api/auth";
+import { trackEvent } from "../analytics/pendo";
 import { clearSession, readSession, saveSession } from "./session";
 
 interface AuthState {
@@ -21,14 +22,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const signedIn = await authApi.signIn(email, password);
     saveSession(signedIn);
     setSession(signedIn);
+    // Pendo Track Event: the API accepted the credentials and the session was saved.
+    trackEvent("Signed in", {
+      user_role: signedIn.user.role,
+      account_plan: signedIn.account.plan,
+    });
   }, []);
 
   const signOut = useCallback(async () => {
+    const endingSession = readSession();
+    let logoutConfirmed = false;
     try {
       await authApi.signOut();
+      logoutConfirmed = true;
     } finally {
       clearSession();
       setSession(null);
+      // Pendo Track Event: the session was cleared after calling the logout endpoint.
+      trackEvent("Signed out", {
+        logout_confirmed: logoutConfirmed,
+        user_role: endingSession?.user.role ?? "unknown",
+        account_plan: endingSession?.account.plan ?? "unknown",
+      });
     }
   }, []);
 
